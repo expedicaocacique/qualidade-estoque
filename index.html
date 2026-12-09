@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qualidade do Estoque — Armazém</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;600;700&display=swap');
+:root{
+--bg:#f4f6f1;--header-bg:#f28c00;--green-dk:#1f6b2c;--accent:#2e8b3d;--accent2:#f28c00;
+--border:#c5d0de;--text:#1a2535;--text-light:#5a6e82;
+--red-bg:#f8d7da;--red-b:#dc3545;--red-t:#721c24;
+--org-bg:#ffe3c7;--org-b:#e8821a;--org-t:#7a3f00;
+--blu-bg:#d3e6f8;--blu-b:#1a6eb5;--blu-t:#0f3f6e;
+--yel-bg:#fff3cd;--yel-b:#ffc107;--yel-t:#856404;
+--grn-bg:#d4edda;--grn-b:#28a745;--grn-t:#155724;
+--gry-bg:#e6eaf0;--gry-b:#8a98a8;--gry-t:#4a5868;
+--mono:'Share Tech Mono',monospace;--cond:'Barlow Condensed',sans-serif;--sans:'Barlow',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
+header{background:var(--header-bg);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25);gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{font-size:24px}.logo-text strong{text-shadow:0 1px 0 rgba(0,0,0,.15)}
+.logo-text{font-family:var(--cond);font-size:13px;color:#fff3e0;line-height:1.3}
+.logo-text strong{color:#fff;font-size:17px;display:block;letter-spacing:1px}
+.header-stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat-pill{background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:5px 12px;text-align:center;font-family:var(--mono);font-size:10px;color:#fff3e0;min-width:62px}
+.stat-pill strong{display:block;font-size:20px;color:#fff}
+.stat-pill.grn{background:var(--green-dk);border-color:#8fd19a}.stat-pill.red{}
+.tabs{background:#fff;border-bottom:2px solid var(--border);display:flex;padding:0 12px;overflow-x:auto}
+.tab{padding:10px 18px;font-family:var(--cond);font-size:13px;font-weight:700;color:var(--text-light);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;background:none;border-top:0;border-left:0;border-right:0}
+.tab:hover{color:var(--accent)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab.reav{color:#c26d00}.tab.reav.active{color:#c26d00;border-bottom-color:#c26d00}
+.legend{background:#fff;border-bottom:1px solid var(--border);padding:6px 16px;display:flex;gap:14px;align-items:center;font-size:11px;color:var(--text-light);flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px}
+.leg-sq{width:12px;height:12px;border-radius:2px}
+.hint{margin-left:auto;font-family:var(--mono);font-size:10px;color:#aaa}
+.toolbar{background:#fff;border-bottom:1px solid var(--border);padding:8px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:160px}
+.search-wrap input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--sans);font-size:14px;padding:7px 10px 7px 32px;outline:none}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-wrap::before{content:'🔍';position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none}
+.filter-btn{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text-light);font-family:var(--cond);font-size:12px;font-weight:700;padding:7px 13px;cursor:pointer;white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
+.filter-btn:hover{border-color:var(--accent);color:var(--accent)}
+.filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.filter-btn.f-bl.active{background:var(--red-b);border-color:var(--red-b)}
+.filter-btn.f-rn.active{background:var(--org-b);border-color:var(--org-b)}
+.filter-btn.f-rp.active{background:var(--blu-b);border-color:var(--blu-b)}
+.filter-btn.f-vp.active{background:var(--yel-b);border-color:var(--yel-b);color:#333}
+.filter-btn.f-ap.active{background:var(--grn-b);border-color:var(--grn-b)}
+.filter-btn.f-sa.active{background:var(--gry-b);border-color:var(--gry-b)}
+.main{display:flex;min-height:calc(100vh - 190px)}
+.grid-panel{flex:1;padding:16px;min-width:0}
+.section-title{font-family:var(--cond);font-size:13px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--green-dk);margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:2px;background:var(--green-dk);opacity:.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cell{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 8px;cursor:pointer;text-align:center;line-height:1.2;gap:3px;border-radius:2px;transition:filter .15s,transform .1s;font:inherit}
+.cell:hover{filter:brightness(.94)}.cell:active{transform:scale(.96)}
+.cell .nm{font-family:var(--cond);font-size:13px;font-weight:700;word-break:break-word}
+.cell .sb{font-family:var(--mono);font-size:11px;opacity:.8}
+.cell.bl{background:var(--red-bg);color:var(--red-t);border:2px solid var(--red-b)}
+.cell.rn{background:var(--org-bg);color:var(--org-t);border:2px dashed var(--org-b)}
+.cell.rp{background:var(--blu-bg);color:var(--blu-t);border:2px dashed var(--blu-b)}
+.cell.vp{background:var(--yel-bg);color:var(--yel-t);border:2px dashed var(--yel-b)}
+.cell.ap{background:var(--grn-bg);color:var(--grn-t);border:2px dashed var(--grn-b)}
+.cell.sa,.cell.vc{background:var(--gry-bg);color:var(--gry-t);border:2px dashed var(--gry-b)}
+.cell.selected{outline:3px solid var(--accent2);outline-offset:-2px;box-shadow:0 0 0 4px rgba(232,82,26,.3);position:relative;z-index:3}
+.empty{text-align:center;margin-top:60px;color:#9aa;font-size:14px}
+table.lst{width:100%;border-collapse:collapse;font-family:var(--cond);font-size:14px;background:#fff}
+table.lst th{background:var(--green-dk);color:#fff;padding:8px 10px;text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+table.lst td{padding:9px 10px;border-bottom:1px solid var(--border)}
+table.lst tr{cursor:pointer}table.lst tr:hover td{background:#eef3f9}
+.d-atraso{color:var(--red-b);font-weight:700}.d-hoje{color:#c27700;font-weight:700}.d-ok{color:var(--grn-b);font-weight:700}
+.side-panel{width:300px;background:#fff;border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:-2px 0 12px rgba(0,0,0,.06)}
+.side-header{background:var(--green-dk);color:#fff;padding:12px 16px;font-family:var(--cond);font-size:11px;letter-spacing:2px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.close{display:none;background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.side-body{flex:1;overflow-y:auto;padding:14px}
+.detail-loc{background:var(--green-dk);color:#d7f0db;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-family:var(--mono);font-size:10px;line-height:1.8}
+.detail-loc strong{color:#fff;font-size:14px;display:block;margin-bottom:2px;font-family:var(--cond);letter-spacing:.5px}
+.badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;font-family:var(--cond);letter-spacing:1px;margin-bottom:12px;text-transform:uppercase}
+.badge.bl{background:var(--red-bg);color:var(--red-t);border:1px solid var(--red-b)}
+.badge.rn{background:var(--org-bg);color:var(--org-t);border:1px solid var(--org-b)}
+.badge.rp{background:var(--blu-bg);color:var(--blu-t);border:1px solid var(--blu-b)}
+.badge.vp{background:var(--yel-bg);color:var(--yel-t);border:1px solid var(--yel-b)}
+.badge.ap{background:var(--grn-bg);color:var(--grn-t);border:1px solid var(--grn-b)}
+.badge.sa,.badge.vc{background:var(--gry-bg);color:var(--gry-t);border:1px solid var(--gry-b)}
+.fg{margin-bottom:10px}
+.fl{font-family:var(--cond);font-size:10px;color:var(--text-light);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;font-weight:700}
+.fv{font-size:14px;line-height:1.35}
+.alert{background:var(--yel-bg);border:1px solid var(--yel-b);color:var(--yel-t);border-radius:6px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+.placeholder-msg{text-align:center;color:var(--text-light);font-size:12px;margin-top:50px;line-height:2}
+.placeholder-msg span{font-size:36px;display:block;margin-bottom:10px}
+.banner{padding:8px 16px;font-size:12px;background:var(--yel-bg);color:var(--yel-t);border-bottom:1px solid var(--yel-b)}
+.banner.err{background:var(--red-bg);color:var(--red-t);border-color:var(--red-b)}
+.sync{position:fixed;bottom:10px;left:12px;z-index:90;font-family:var(--mono);font-size:10px;color:#fff;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:20px;display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:#5ddb8c;display:inline-block}
+.sync button{background:none;border:0;color:#fff;cursor:pointer;font-size:12px}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@media(max-width:700px){
+.main{display:block}
+.side-panel{width:100%;position:fixed;bottom:0;left:0;right:0;height:58vh;border-left:none;border-top:2px solid var(--accent);transform:translateY(100%);transition:transform .3s;z-index:150}
+.side-panel.open{transform:translateY(0)}
+.close{display:block}
+.grid{grid-template-columns:repeat(2,1fr)}
+.hint{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="logo-icon">🍎</div>
+    <div class="logo-text"><strong>QUALIDADE DO ESTOQUE</strong>ARMAZÉM · CONSULTA DO COMERCIAL</div></div>
+  <div class="header-stats" id="stats"></div>
+</header>
+<div id="banner"></div>
+<div class="tabs" id="tabs"></div>
+<div class="legend">
+  <div class="leg"><span class="leg-sq" style="background:var(--red-bg);border:1px solid var(--red-b)"></span>Bloqueado</div>
+  <div class="leg"><span class="leg-sq" style="background:var(--org-bg);border:1px solid var(--org-b)"></span>Repasse necessário</div>
+  <div class="leg"><span class="leg-sq" style="background:var(--blu-bg);border:1px solid var(--blu-b)"></span>Repassado</div>
+  <div class="leg"><span class="leg-sq" style="background:var(--yel-bg);border:1px solid var(--yel-b)"></span>Venda prioritária</div>
+  <div class="leg"><span class="leg-sq" style="background:var(--grn-bg);border:1px solid var(--grn-b)"></span>Apto</div>
+  <div class="leg"><span class="leg-sq" style="background:var(--gry-bg);border:1px solid var(--gry-b)"></span>Sem avaliação / reavaliar</div>
+  <span class="hint">TOQUE NO ITEM PARA VER OS DETALHES</span>
+</div>
+<div class="toolbar">
+  <div class="search-wrap"><input type="text" id="q" placeholder="Buscar produto ou código..." autocomplete="off"></div>
+  <span id="filtros"></span>
+</div>
+<div class="main">
+  <div class="grid-panel" id="grid-panel"></div>
+  <div class="side-panel" id="side">
+    <div class="side-header"><span>▸ DETALHES DO ITEM</span><button class="close" id="close" aria-label="Fechar">✕</button></div>
+    <div class="side-body" id="side-body"><div class="placeholder-msg"><span>👆</span>Toque em um item<br>para ver maturação,<br>defeitos e prazo.</div></div>
+  </div>
+</div>
+<div class="sync"><i></i><span id="status">carregando...</span><button id="refresh" title="Atualizar">⟳</button></div>
+
+<script>
+// Cole aqui o endereço CSV da aba Painel (Arquivo > Compartilhar > Publicar na Web > Painel > CSV)
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSaa-nR42w93teAmbtXxw47vKwOJA9y4qa0TGVok_pnlbz5EMf1Q3EclW6HWDTH3BbNhktBqxVIKRtG/pub?gid=1930838942&single=true&output=csv";
+const REFRESH_MS = 5 * 60 * 1000;
+
+const SIT = {bl:"Bloqueado", rn:"Repasse necessário", rp:"Repassado", vp:"Venda prioritária", ap:"Apto para venda", vc:"Reavaliar", sa:"Sem avaliação"};
+const ORDEM = ["bl","rn","rp","vp","ap","vc","sa"];
+let dados = [], filtro = "all", aba = "TODOS", sel = null, demo = false;
+
+const norm = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => { const n = parseInt(String(v || "").replace(/[^\d-]/g, ""), 10); return isNaN(n) ? null : n; };
+const fmt = n => n == null ? "-" : n.toLocaleString("pt-BR");
+
+function chave(t) {
+  const s = norm(t);
+  if (s.includes("bloquead")) return "bl";
+  if (s.includes("repasse necess")) return "rn";
+  if (s.includes("repassado")) return "rp";
+  if (s.includes("venda prior")) return "vp";
+  if (s.includes("apto")) return "ap";
+  if (s.includes("vencid")) return "vc";
+  return "sa";
+}
+
+function csv(texto) {
+  const rows = []; let r = [], c = "", q = false;
+  for (let i = 0; i < texto.length; i++) {
+    const ch = texto[i];
+    if (q) { if (ch === '"') { if (texto[i+1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { r.push(c); c = ""; }
+    else if (ch === "\n") { r.push(c); rows.push(r); r = []; c = ""; }
+    else if (ch !== "\r") c += ch;
+  }
+  if (c !== "" || r.length) { r.push(c); rows.push(r); }
+  return rows;
+}
+
+function montar(rows) {
+  const cab = rows[0].map(norm);
+  const col = (...nomes) => { for (const n of nomes) { const i = cab.indexOf(norm(n)); if (i >= 0) return i; } return -1; };
+  const I = {
+    sit: col("Situação"), setor: col("Setor"), cod: col("Código"), prod: col("Produto"), saldo: col("Saldo Local 12"),
+    res: col("Reservado"), grupo: col("Grupo", "Lote / pallet"), pos: col("Posição"), mat: col("Maturação"),
+    cor: col("Coloração"), firm: col("Firmeza"), def: col("Defeitos"), amostra: col("Caixas avaliadas (amostra)"),
+    qtd: col("Caixas nesta avaliação", "Total de caixas do lote"), acao: col("Ação recomendada"), obs: col("Observações"),
+    aval: col("Avaliado em"), reav: col("Reavaliar até"), resp: col("Responsável"), alerta: col("Alerta")
+  };
+  const g = (r, k) => I[k] < 0 ? "" : (r[I[k]] || "").trim();
+  return rows.slice(1).filter(r => r.some(x => x.trim()) && g(r, "prod")).map(r => ({
+    k: chave(g(r, "sit")), rest: norm(g(r, "sit")).includes("restante"), setor: g(r, "setor"), cod: g(r, "cod"), prod: g(r, "prod"), saldo: num(g(r, "saldo")),
+    res: num(g(r, "res")), grupo: g(r, "grupo"), pos: g(r, "pos"), mat: g(r, "mat"), cor: g(r, "cor"), firm: g(r, "firm"),
+    def: g(r, "def"), amostra: g(r, "amostra"), qtd: num(g(r, "qtd")), acao: g(r, "acao"), obs: g(r, "obs"),
+    aval: g(r, "aval"), reav: g(r, "reav"), resp: g(r, "resp"), alerta: g(r, "alerta")
+  }));
+}
+
+function diasAte(br) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(br || ""); if (!m) return null;
+  const d = new Date(+m[3], +m[2] - 1, +m[1]), h = new Date(); h.setHours(0, 0, 0, 0);
+  return Math.round((d - h) / 86400000);
+}
+
+
+
+const EXEMPLO = `Situação,Setor,Código,Produto,Saldo Local 12,Reservado,Disponível,Grupo,Posição,Maturação,Coloração,Firmeza,Defeitos,Caixas avaliadas (amostra),Caixas nesta avaliação,Ação recomendada,Observações,Avaliado em,Reavaliar até,Responsável,Nome digitado,Alerta
+🔴 Bloqueado,ALHO,22346,ALHO 10KG FRESH EGITO 5,0,3,0,,,Em maturação,Fora do padrão,Firme,"Podridão, Fungo / mofo",3,3,Manter bloqueado,Faremos avaria dessas 3cx,04/12/2026,,DANILO,,
+🟠 Repasse necessário,PERA IMPORTADA,23052,PERA ROCHA 10KG TAIPINHA 60/65,1765,0,1765,PENDENTES,,Em maturação,Dentro do padrão,Firme,Manchas,10,450,Realizar repasse,Aguardando repasse,09/12/2026,16/12/2026,DANILO,,
+🔵 Repassado - priorizar venda,PERA IMPORTADA,23052,PERA ROCHA 10KG TAIPINHA 60/65,1765,0,1765,REPASSADAS,,Maduro,Dentro do padrão,Firme,Sem defeitos,10,550,Priorizar comercialização,Repasse concluído,09/12/2026,16/12/2026,DANILO,,
+🔵 Repassado - priorizar venda,PERA IMPORTADA,18919,PERA PT 9KG L3P 30,57,0,57,,,Em maturação,Dentro do padrão,Firme,Sem defeitos,2,57,Priorizar comercialização,Eram 113 cx; 56 ruins retiradas no repasse. Restam 57 cx repassadas,04/12/2026,11/12/2026,DANILO,,
+🟡 Venda prioritária,KIWI,21238,KIWI HAYWARD 13 2KG CACIQUINHO 22X600,106,0,106,,,Maduro,Dentro do padrão,Levemente mole,Fruta macia,1,106,Priorizar comercialização,Mercadoria devolvida. Saída urgente,04/12/2026,11/12/2026,DANILO,,
+🟡 Venda prioritária,MACA IMPORTADA,9906,MACA GRANNY S. 18KG ITALIANA 88,106,0,106,,,Em maturação,Levemente fora do padrão,Firme,Escaldadura,2,106,Priorizar comercialização,Média de 5 frutas com escaldadura,03/12/2026,10/12/2026,DANILO,,
+🟢 Apto para venda,ALHO DESIDRATADO,13699,ALHO DESIDRATADO GRANULADO 8-16 25KG,352,0,352,,,Não se aplica,Dentro do padrão,Não se aplica,Sem defeitos,2,352,Venda normal,,04/12/2026,18/12/2026,DANILO,,
+⚪ Vencida - reavaliar,MACA IMPORTADA,22929,MACA GRANNY 18KG DON SENS TOP 110,109,0,109,,,Verde,Dentro do padrão,Firme,"Podridão, Escaldadura",2,109,Priorizar comercialização,5 frutas com escaldadura,02/12/2026,09/12/2026,DANILO,,
+⚪ Sem avaliação (restante),PERA IMPORTADA,23052,PERA ROCHA 10KG TAIPINHA 60/65,1765,0,1765,,,,,,,,765,,,,,,,
+⚪ Sem avaliação,UVA PASSA IMPORTADA,13055,UVA PASSA FLAME 10KG SWEET,640,390,640,,,,,,,,,,,,,,,
+⚪ Sem avaliação,KIWI,16545,KIWI HAYWARD 9KG NOGAL 30,762,0,762,,,,,,,,,,,,,,,`;
+
+const cls = k => k === "vc" ? "sa" : k;
+function abaDe(d){ return d.setor || "Outros"; }
+function visiveis() {
+  const q = norm(document.getElementById("q").value);
+  return dados.filter(d => {
+    const kk = cls(d.k);
+    return (aba === "TODOS" || aba === "REAV" || abaDe(d) === aba) &&
+      (filtro === "all" || kk === filtro || (filtro === "sa" && d.k === "vc")) &&
+      (!q || norm(d.prod + " " + d.cod + " " + d.setor).includes(q));
+  });
+}
+function chaveItem(d){ return d.cod + "|" + d.grupo + "|" + d.k; }
+
+function stats() {
+  const c = {}; dados.forEach(d => c[d.k] = (c[d.k] || 0) + 1);
+  const p = (cl, n, l) => `<div class="stat-pill ${cl}"><strong>${n}</strong>${l}</div>`;
+  document.getElementById("stats").innerHTML =
+    p("", dados.length, "ITENS") + p("red", c.bl || 0, "BLOQUEADO") + p("org", (c.rn || 0) + (c.rp || 0), "REPASSE") +
+    p("yel", c.vp || 0, "PRIORITÁRIA") + p("grn", c.ap || 0, "APTO") + p("gry", (c.vc || 0) + (c.sa || 0), "S/ AVAL.");
+}
+function tabs() {
+  const setores = [...new Set(dados.map(abaDe))].sort();
+  if (aba !== "TODOS" && aba !== "REAV" && !setores.includes(aba)) aba = "TODOS";
+  const t = (id, label, extra) => `<button type="button" class="tab ${extra || ""}${aba === id ? " active" : ""}" data-a="${esc(id)}">${esc(label)}</button>`;
+  document.getElementById("tabs").innerHTML = t("TODOS", "🍎 Todos") + t("REAV", "⏳ Reavaliação", "reav") + setores.map(s => t(s, s)).join("");
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => { aba = b.dataset.a; sel = null; fechar(); render(); });
+}
+function filtros() {
+  const f = [["all","Todos",""],["bl","Bloqueado","f-bl"],["rn","Repasse","f-rn"],["rp","Repassado","f-rp"],["vp","Prioritária","f-vp"],["ap","Apto","f-ap"],["sa","Sem aval.","f-sa"]];
+  document.getElementById("filtros").innerHTML = f.map(x => `<button type="button" class="filter-btn ${x[2]}${filtro === x[0] ? " active" : ""}" data-f="${x[0]}">${x[1]}</button>`).join(" ");
+  document.querySelectorAll(".filter-btn").forEach(b => b.onclick = () => { filtro = b.dataset.f; filtros(); render(); });
+}
+
+function render() {
+  const panel = document.getElementById("grid-panel");
+  const lista = visiveis();
+  if (aba === "REAV") {
+    const r = lista.filter(d => d.reav && d.k !== "bl").map(d => ({d, dias: diasAte(d.reav)})).sort((a, b) => (a.dias ?? 9e9) - (b.dias ?? 9e9));
+    const venc = dados.filter(d => d.k === "vc").length;
+    panel.innerHTML = `<div class="section-title">REAVALIAÇÃO — PRÓXIMOS PRAZOS</div>` + (r.length ? `<table class="lst"><thead><tr><th>Prazo</th><th>Produto</th><th>Situação</th><th>Saldo (cx)</th></tr></thead><tbody>` +
+      r.map(({d, dias}) => `<tr data-i="${dados.indexOf(d)}"><td>${dias == null ? "-" : dias < 0 ? `<span class="d-atraso">${-dias}d atrasado</span>` : dias === 0 ? `<span class="d-hoje">hoje</span>` : `<span class="${dias <= 2 ? "d-hoje" : "d-ok"}">em ${dias}d</span>`} <small style="color:#789">${esc(d.reav)}</small></td><td><b>${esc(d.prod)}</b></td><td>${esc(SIT[d.k])}</td><td>${fmt(d.saldo)}</td></tr>`).join("") + `</tbody></table>` : `<div class="empty">Nenhum item com prazo neste filtro.</div>`);
+    panel.querySelectorAll("tr[data-i]").forEach(tr => tr.onclick = () => abrir(dados[+tr.dataset.i]));
+    return;
+  }
+  const rot = aba === "TODOS" ? "TODOS OS SETORES" : aba.toUpperCase();
+  const ord = lista.slice().sort((a, b) => ORDEM.indexOf(a.k) - ORDEM.indexOf(b.k) || a.prod.localeCompare(b.prod));
+  panel.innerHTML = `<div class="section-title">${esc(rot)} · ${ord.length}</div>` + (ord.length ? `<div class="grid">` + ord.map(d => {
+    const i = dados.indexOf(d);
+    const sub = d.rest ? `${fmt(d.qtd)} cx · restante` : d.grupo ? `${fmt(d.qtd != null ? d.qtd : d.saldo)} cx · ${esc(d.grupo)}` : `${fmt(d.saldo)} cx`;
+    return `<button type="button" class="cell ${d.k}${sel === d ? " selected" : ""}" data-i="${i}"><span class="nm">${esc(d.prod)}</span><span class="sb">${sub}</span></button>`;
+  }).join("") + `</div>` : `<div class="empty">Nenhum item neste filtro.</div>`);
+  panel.querySelectorAll(".cell").forEach(c => c.onclick = () => abrir(dados[+c.dataset.i]));
+}
+
+function abrir(d) {
+  sel = d;
+  const dias = diasAte(d.reav);
+  const prazo = d.k === "bl" ? "Vale até nova avaliação" : d.reav ? `${esc(d.reav)}` + (dias == null ? "" : dias < 0 ? ` <b class="d-atraso">(${-dias}d atrasado)</b>` : dias === 0 ? ` <b class="d-hoje">(hoje)</b>` : ` <b class="${dias <= 2 ? "d-hoje" : "d-ok"}">(em ${dias}d)</b>`) : "";
+  const f = (l, v) => v ? `<div class="fg"><div class="fl">${l}</div><div class="fv">${v}</div></div>` : "";
+  document.getElementById("side-body").innerHTML = `
+    <div class="detail-loc"><strong>${esc(d.prod)}</strong>Cód. ${esc(d.cod)} · ${esc(d.setor)}${d.grupo ? " · " + esc(d.grupo) : ""}</div>
+    <div class="badge ${d.k}">${esc(d.rest ? "Sem avaliação (restante)" : SIT[d.k])}</div>
+    ${d.alerta ? `<div class="alert">${esc(d.alerta)}</div>` : ""}
+    ${f("Saldo (cx)", fmt(d.saldo) + (d.res ? ` · reservado ${fmt(d.res)}` : ""))}
+    ${d.qtd != null && !d.rest ? f("Caixas nesta situação", fmt(d.qtd)) : d.rest ? f("Caixas sem avaliação", fmt(d.qtd)) : ""}
+    ${f("Maturação", esc(d.mat))}${f("Coloração", esc(d.cor))}${f("Firmeza", esc(d.firm))}
+    ${f("Defeitos", esc(d.def))}${f("Ação recomendada", esc(d.acao))}${f("Observações", esc(d.obs))}
+    ${f("Reavaliar até", prazo)}${f("Avaliado em", esc(d.aval) + (d.resp ? " · " + esc(d.resp) : ""))}`;
+  document.getElementById("side").classList.add("open");
+  document.querySelectorAll(".cell").forEach(c => c.classList.toggle("selected", dados[+c.dataset.i] === d));
+}
+function fechar() {
+  document.getElementById("side").classList.remove("open");
+  document.getElementById("side-body").innerHTML = `<div class="placeholder-msg"><span>👆</span>Toque em um item<br>para ver maturação,<br>defeitos e prazo.</div>`;
+}
+document.getElementById("close").onclick = () => { sel = null; fechar(); render(); };
+
+async function carregar() {
+  const st = document.getElementById("status"), ban = document.getElementById("banner");
+  try {
+    let texto;
+    if (!CSV_URL) { demo = true; texto = EXEMPLO; }
+    else { demo = false; const r = await fetch(CSV_URL + (CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw new Error(r.status); texto = await r.text(); }
+    dados = montar(csv(texto)); sel = null;
+    ban.innerHTML = demo ? `<div class="banner">Dados de exemplo. Cole o endereço do CSV da aba Painel em <b>CSV_URL</b> para mostrar o estoque real.</div>` : "";
+    st.textContent = "atualizado " + new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+    stats(); tabs(); filtros(); render();
+  } catch (e) {
+    ban.innerHTML = `<div class="banner err">Não foi possível carregar os dados. ${dados.length ? "Mostrando a última leitura." : "Tente atualizar em instantes."}</div>`;
+    st.textContent = "sem conexão";
+    if (dados.length) { stats(); tabs(); filtros(); render(); }
+  }
+}
+document.getElementById("refresh").onclick = carregar;
+document.getElementById("q").oninput = render;
+carregar(); setInterval(carregar, REFRESH_MS);
+</script>
+</body>
+</html>
