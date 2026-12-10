@@ -90,6 +90,10 @@ table.lst tr{cursor:pointer}table.lst tr:hover td{background:#eef3f9}
 .fl{font-family:var(--cond);font-size:10px;color:var(--text-light);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;font-weight:700}
 .fv{font-size:14px;line-height:1.35}
 .alert{background:var(--yel-bg);border:1px solid var(--yel-b);color:var(--yel-t);border-radius:6px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+.fotos{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.fotos a{display:block;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--gry-bg);min-height:70px}
+.fotos img{display:block;width:100%;height:auto}
+.fotos a.sem img{display:none}.fotos a.sem::after{content:"abrir foto";display:block;padding:24px 4px;text-align:center;font-size:12px;color:var(--text-light)}
 .placeholder-msg{text-align:center;color:var(--text-light);font-size:12px;margin-top:50px;line-height:2}
 .placeholder-msg span{font-size:36px;display:block;margin-bottom:10px}
 .banner{padding:8px 16px;font-size:12px;background:var(--yel-bg);color:var(--yel-t);border-bottom:1px solid var(--yel-b)}
@@ -185,14 +189,15 @@ function montar(rows) {
     res: col("Reservado"), grupo: col("Grupo", "Lote / pallet"), pos: col("Posição"), mat: col("Maturação"),
     cor: col("Coloração"), firm: col("Firmeza"), def: col("Defeitos"), amostra: col("Caixas avaliadas (amostra)"),
     qtd: col("Caixas nesta avaliação", "Total de caixas do lote"), acao: col("Ação recomendada"), obs: col("Observações"),
-    aval: col("Avaliado em"), reav: col("Reavaliar até"), resp: col("Responsável"), alerta: col("Alerta")
+    aval: col("Avaliado em"), reav: col("Reavaliar até"), resp: col("Responsável"), alerta: col("Alerta"), fotos: col("Fotos")
   };
   const g = (r, k) => I[k] < 0 ? "" : (r[I[k]] || "").trim();
   return rows.slice(1).filter(r => r.some(x => x.trim()) && g(r, "prod")).map(r => ({
     k: chave(g(r, "sit")), rest: norm(g(r, "sit")).includes("restante"), setor: g(r, "setor"), cod: g(r, "cod"), prod: g(r, "prod"), saldo: num(g(r, "saldo")),
     res: num(g(r, "res")), grupo: g(r, "grupo"), pos: g(r, "pos"), mat: g(r, "mat"), cor: g(r, "cor"), firm: g(r, "firm"),
     def: g(r, "def"), amostra: g(r, "amostra"), qtd: num(g(r, "qtd")), acao: g(r, "acao"), obs: g(r, "obs"),
-    aval: g(r, "aval"), reav: g(r, "reav"), resp: g(r, "resp"), alerta: g(r, "alerta")
+    aval: g(r, "aval"), reav: g(r, "reav"), resp: g(r, "resp"), alerta: g(r, "alerta"),
+    fotos: (g(r, "fotos").match(/(?:id=|\/d\/)([-\w]{20,})/g) || []).map(x => x.replace(/^(?:id=|\/d\/)/, ""))
   }));
 }
 
@@ -266,7 +271,7 @@ function render() {
   panel.innerHTML = `<div class="section-title">${esc(rot)} · ${ord.length}</div>` + (ord.length ? `<div class="grid">` + ord.map(d => {
     const i = dados.indexOf(d);
     const sub = d.rest ? `${fmt(d.qtd)} cx · restante` : d.grupo ? `${fmt(d.qtd != null ? d.qtd : d.saldo)} cx · ${esc(d.grupo)}` : `${fmt(d.saldo)} cx`;
-    return `<button type="button" class="cell ${d.k}${sel === d ? " selected" : ""}" data-i="${i}"><span class="nm">${esc(d.prod)}</span><span class="sb">${sub}</span></button>`;
+    return `<button type="button" class="cell ${d.k}${sel === d ? " selected" : ""}" data-i="${i}"><span class="nm">${esc(d.prod)}</span><span class="sb">${sub}${d.fotos && d.fotos.length ? " · 📷" + d.fotos.length : ""}</span></button>`;
   }).join("") + `</div>` : `<div class="empty">Nenhum item neste filtro.</div>`);
   panel.querySelectorAll(".cell").forEach(c => c.onclick = () => abrir(dados[+c.dataset.i]));
 }
@@ -280,6 +285,7 @@ function abrir(d) {
     <div class="detail-loc"><strong>${esc(d.prod)}</strong>Cód. ${esc(d.cod)} · ${esc(d.setor)}${d.grupo ? " · " + esc(d.grupo) : ""}</div>
     <div class="badge ${d.k}">${esc(d.rest ? "Sem avaliação (restante)" : SIT[d.k])}</div>
     ${d.alerta ? `<div class="alert">${esc(d.alerta)}</div>` : ""}
+    ${d.fotos && d.fotos.length ? `<div class="fg"><div class="fl">Fotos (${d.fotos.length})</div><div class="fotos">${d.fotos.map(id => `<a href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener"><img loading="lazy" alt="Foto da avaliação" src="https://drive.google.com/thumbnail?id=${id}&sz=w600" onerror="this.parentNode.classList.add('sem')"></a>`).join("")}</div></div>` : ""}
     ${f("Saldo (cx)", fmt(d.saldo) + (d.res ? ` · reservado ${fmt(d.res)}` : ""))}
     ${d.qtd != null && !d.rest ? f("Caixas nesta situação", fmt(d.qtd)) : d.rest ? f("Caixas sem avaliação", fmt(d.qtd)) : ""}
     ${f("Maturação", esc(d.mat))}${f("Coloração", esc(d.cor))}${f("Firmeza", esc(d.firm))}
